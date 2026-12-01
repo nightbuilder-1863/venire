@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venire Jury Selector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a Mississippi trial lawyer: calm, exact, fast to read at counsel table
+   IDEA the attorney's legal-pad jury chart: yellow ruled pad, blue ballpoint for keepers, red pen through strikes
+   PICTURE the venire in call order, each juror tinted by lean, struck jurors crossed out in red; jury box beside it
+   COLOUR white ground, legal-pad yellow band with blue rules and red margin, ballpoint blue, strike red
+   TYPE Public Sans 800 + Public Sans
+   LAYOUT laptop: pad header, venire grid left, jury box and strike plan right; phone: header, venire, box, plan */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121418);--ink:light-dark(#17181c,#ecebe4);--mute:light-dark(#5b5e66,#a4a6ac);--line:light-dark(#e4e2da,#2c2f36);--surf:light-dark(#f6f5f0,#1a1d22);--pad:light-dark(#fbe98b,#29271a);--rule:light-dark(#b9cfe9,#3a4556);--margin:light-dark(#e0605a,#b8433d);--blue:light-dark(#1d4ed8,#86a8ff);--red:light-dark(#c8241b,#ff7366);--bt:light-dark(#e6edff,#18223d);--rt:light-dark(#fde7e4,#3a1b19);--btn:light-dark(#17181c,#ecebe4);--btnink:light-dark(#ffffff,#121418)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.pad{position:relative;background-color:var(--pad);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);border-bottom:1px solid var(--line)}
+.pad::before{content:"";position:absolute;top:0;bottom:0;left:max(calc(4vw - 14px),6px);width:5px;border-left:1.5px solid var(--margin);border-right:1.5px solid var(--margin)}
+.pad .wrap{padding-top:18px;padding-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.01em}
+.brand span{font-weight:500;color:var(--mute);margin-left:8px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;letter-spacing:-.02em;margin:14px 0 4px;font-weight:800;text-wrap:balance}
+.meta{color:var(--mute);margin:0 0 14px;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.ctr{display:flex;flex-direction:column;gap:3px}
+.ctr small{font-size:13px;color:var(--mute);font-weight:600}
+.pips{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pip{width:14px;height:14px;border-radius:50%;border:2px solid currentColor}
+.pip.on{background:currentColor}
+.me .pips{color:var(--blue)}
+.op .pips{color:var(--red)}
+.ctr b{font-size:14px;margin-left:6px;white-space:nowrap}
+.turn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.chip{font-size:14px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.btn{min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+nav.tabs{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tab{border:0;background:none;padding:14px 14px 12px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;min-height:48px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+main{padding-top:22px;padding-bottom:40px}
+.view[hidden]{display:none}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h2{font-size:22px;line-height:1.15;margin:0;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.fchip{min-height:36px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.fchip[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.tile{position:relative;text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surf);min-height:118px;transition:transform .12s}
+.tile:hover{transform:translateY(-2px);border-color:var(--ink)}
+.tile.pos{background:var(--bt);border-color:color-mix(in srgb,var(--blue) 35%,var(--line))}
+.tile.neg{background:var(--rt);border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
+.tile.struck>*{opacity:.5}
+.tile.struck::after{content:"";position:absolute;inset:8px;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1.5px),transparent calc(50% + 1.5px));pointer-events:none}
+.t1{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.num{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.seat{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--btn);color:var(--btnink);white-space:nowrap}
+.seat.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.seat.deck{background:transparent;color:var(--mute);border:1px dashed var(--mute)}
+.nm{font-weight:700;font-size:15px;line-height:1.25}
+.oc{font-size:13px;color:var(--mute);line-height:1.3}
+.t3{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.sc{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos .sc,.pos.sc{color:var(--blue)}
+.neg .sc,.neg.sc{color:var(--red)}
+.flag{font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap}
+.flag.c{background:var(--btn);color:var(--btnink)}
+.flag.l{border:1px solid var(--mute);color:var(--mute)}
+.flag.x{color:var(--red);border:1px solid var(--red)}
+aside.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:64px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.box{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.box.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seatc{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 2px;border-radius:9px;border:1px solid var(--line);background:var(--surf);font-variant-numeric:tabular-nums;min-height:62px;justify-content:center}
+.seatc span{font-size:11px;color:var(--mute);font-weight:600}
+.seatc b{font-size:16px}
+.seatc i{font-style:normal;font-size:13px;font-weight:800}
+.seatc.pos{background:var(--bt)}
+.seatc.pos i{color:var(--blue)}
+.seatc.neg{background:var(--rt)}
+.seatc.neg i{color:var(--red)}
+.seatc.empty{opacity:.5}
+.altrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.sum{display:flex;gap:4px;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 6px}
+.sum div{height:100%}
+.small{font-size:13px;color:var(--mute);margin:4px 0 0}
+.plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plan button{width:100%;text-align:left;border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:9px 11px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:44px}
+.plan button:hover{border-color:var(--ink)}
+.plan .k{font-weight:800}
+.plan .d{font-size:13px;color:var(--mute);grid-column:2/4}
+.plan .v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec{margin-top:14px}
+.sec:first-of-type{margin-top:0}
+.eyebrow{font-size:13px;font-weight:700;margin:0 0 6px}
+#scrim{position:fixed;inset:0;background:rgba(10,12,16,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#scrim.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .22s ease,visibility 0s .22s;visibility:hidden;overflow-y:auto;padding:18px 20px 40px}
+#drawer.open{transform:none;visibility:visible;transition:transform .22s ease}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dhead h2{font-size:26px;margin:2px 0}
+.dhead p{margin:0;color:var(--mute);font-size:14px}
+.big{display:flex;align-items:baseline;gap:12px;margin:16px 0 6px}
+.big b{font-size:48px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big span{font-weight:700;font-size:18px}
+.meter{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--red),var(--line) 50%,var(--blue));margin:4px 0 4px}
+.meter i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.mlab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.why{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.why li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.why li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.why .p{color:var(--blue)}
+.why .n{color:var(--red)}
+.alert{border-radius:12px;padding:12px 14px;background:var(--surf);border:1px solid var(--ink);font-size:15px;margin-top:12px}
+.alert strong{display:block;margin-bottom:2px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--surf);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.seglab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+textarea,input[type=text],input[type=number],select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+textarea{min-height:80px;resize:vertical}
+label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 12px;align-items:center}
+.qa label{font-size:14px;font-weight:600}
+.qa select{min-height:40px;padding:7px 10px;font-size:15px}
+details summary{cursor:pointer;font-weight:700;font-size:14px;padding:8px 0;min-height:36px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts .btn{flex:1 1 auto}
+.form{border:1px solid var(--ink);border-radius:12px;padding:12px 14px;margin-top:12px}
+.form p{margin:0 0 6px;font-size:14px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700;background:var(--surf)}
+tr:last-child td{border-bottom:0}
+td.warn{color:var(--red);font-weight:600}
+td.ok{color:var(--mute)}
+.jc .fchip{text-align:left;white-space:normal;line-height:1.25}
+@media(min-width:601px){.jc{min-width:180px}}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:14px 0 18px}
+.fig1{border-top:3px solid var(--ink);padding-top:8px}
+.fig1 b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:13px;color:var(--mute)}
+.log{list-style:none;padding:0;margin:0;font-size:14px}
+.log li{padding:8px 0;border-bottom:1px solid var(--line)}
+.log li span{font-weight:700;margin-right:6px;white-space:nowrap}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+.rules dt{font-weight:700;margin-top:12px}
+.rules dd{margin:2px 0 0;color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--btn);color:var(--btnink);padding:12px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:min(560px,calc(100% - 32px));opacity:0;pointer-events:none;transition:.2s;z-index:30}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1000px){.work,.rec,.setup{grid-template-columns:minmax(0,1fr)}aside.side{position:static}}
+@media(max-width:700px){#drawer{top:auto;left:0;width:auto;height:90svh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(100%)}.turn{margin-left:0}.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;font-weight:700;color:var(--mute)}.stack td:empty{display:none}.qa{grid-template-columns:minmax(0,1fr)}.qa label{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="pad">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">Venire<span>Mississippi jury selection</span></div>
+      <button class="btn" data-act="undo" id="undoBtn">Undo</button>
+    </div>
+    <h1 id="caseName"></h1>
+    <p class="meta" id="caseMeta"></p>
+    <div class="bar"><div class="bar" id="counters"></div><div class="turn" id="turn"></div></div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Views">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-act="tab" data-tab="panel" id="tab-panel">Venire panel</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="record" id="tab-record">Batson record</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="setup" id="tab-setup">Case setup</button>
+  </div>
+</nav>
+<main class="wrap">
+  <section class="view" id="v-panel">
+    <div class="work">
+      <div>
+        <div class="hrow">
+          <h2 id="venireTitle">Venire in order of call</h2>
+          <div class="legend"><span><i style="background:var(--bt);border:1px solid var(--blue)"></i>Favors you</span><span><i style="background:var(--rt);border:1px solid var(--red)"></i>Favors the other side</span><span><i style="background:linear-gradient(to top right,transparent 45%,var(--red) 45% 55%,transparent 55%)"></i>Struck</span></div>
+        </div>
+        <div class="filters" id="filters"></div>
+        <div class="grid" id="grid"></div>
+        <p class="small">Sample case and jurors are fictional. Tap any juror to score, take notes, or strike.</p>
+      </div>
+      <aside class="side">
+        <div class="card" id="boxCard"></div>
+        <div class="card" id="planCard"></div>
+      </aside>
+    </div>
+  </section>
+  <section class="view" id="v-record" hidden>
+    <div class="rec">
+      <div id="recMain"></div>
+      <div class="card" id="recSide"></div>
+    </div>
+  </section>
+  <section class="view" id="v-setup" hidden>
+    <div class="setup">
+      <div id="setupForm"></div>
+      <div class="card" id="setupRules"></div>
+    </div>
+  </section>
+</main>
+<div id="scrim" data-act="close"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle"></aside>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='venire-ms-v1';
+const TYPES={
+  felony:{label:'Felony, non-capital',crim:true,size:12,strikes:6,alt:n=>Math.ceil(n/2),maxAlt:4,cite:'MRCrP 18.3(c)'},
+  life:{label:'Felony, life imprisonment possible',crim:true,size:12,strikes:12,alt:n=>Math.ceil(n/2),maxAlt:4,cite:'MRCrP 18.3(c)'},
+  death:{label:'Felony, death penalty possible',crim:true,size:12,strikes:12,alt:n=>n,maxAlt:4,cite:'MRCrP 18.3(c); Miss. Code § 99-17-3'},
+  crim6:{label:'Criminal, six-person jury',crim:true,size:6,strikes:2,alt:n=>Math.ceil(n/2),maxAlt:2,cite:'MRCrP 18.3(c)'},
+  civil12:{label:'Civil, 12-person jury (circuit)',crim:false,size:12,strikes:4,alt:n=>n>0?1:0,maxAlt:2,cite:'MRCP 47(c)–(d)'},
+  civil6:{label:'Civil, 6-person jury (county)',crim:false,size:6,strikes:2,alt:n=>n>0?1:0,maxAlt:2,cite:'MRCP 47(c)–(d)'}
+};
+const Q=[
+  {k:'le',label:'Law enforcement ties',c:1,o:[['0','None'],['1','Family member'],['2','Self']]},
+  {k:'victim',label:'Crime victim',c:1,o:[['0','No'],['1','Yes, other crime'],['2','Yes, similar crime']]},
+  {k:'police',label:'Police testimony',c:1,o:[['0','Neutral'],['t','Would believe officers more'],['b','Bad experience with police']]},
+  {k:'burden',label:'If defendant does not testify',c:1,o:[['0','Can follow the law'],['1','Would expect to hear from him']]},
+  {k:'fam',label:'Family member charged or convicted',c:1,o:[['0','No'],['1','Yes']]},
+  {k:'lawsuits',label:'Views on lawsuits',c:0,o:[['0','Neutral'],['m','Too many frivolous suits'],['n','Suits hold people accountable']]},
+  {k:'ins',label:'Insurance or claims work',c:0,o:[['0','No'],['1','Yes']]},
+  {k:'dmg',label:'Pain and suffering damages',c:0,o:[['0','Could award if proven'],['1','Reluctant to award']]},
+  {k:'suit',label:'Prior lawsuit',c:0,o:[['0','None'],['p','Was a plaintiff'],['d','Was sued']]},
+  {k:'jury',label:'Prior jury service',c:2,o:[['0','None'],['c','Civil jury'],['g','Criminal, guilty verdict'],['n','Criminal, not guilty'],['h','Criminal, hung jury']]},
+  {k:'knows',label:'Knows someone in the case',c:2,o:[['0','No'],['w','Knows a witness'],['c','Knows counsel or a party']]},
+  {k:'lead',label:'Supervises people at work',c:2,o:[['0','No'],['1','Yes']]}
+];
+const REASON_TEST={le:a=>a.le!=='0',victim:a=>a.victim!=='0',police:a=>a.police!=='0',burden:a=>a.burden==='1',fam:a=>a.fam==='1',lawsuits:a=>a.lawsuits!=='0',ins:a=>a.ins==='1',dmg:a=>a.dmg==='1',suit:a=>a.suit!=='0',jury:a=>a.jury!=='0',knows:a=>a.knows!=='0'};
+const TAGS={engaged:{label:'Engaged, receptive',pts:1},cold:{label:'Cold toward our side',pts:-2},evasive:{label:'Evasive answers',pts:0},hardship:{label:'Claimed hardship',pts:0}};
+const DEF={le:'0',victim:'0',police:'0',burden:'0',fam:'0',lawsuits:'0',ins:'0',dmg:'0',suit:'0',jury:'0',knows:'0',lead:'0'};
+const RAW=[
+  ['Gloria Whitfield',58,'Retired schoolteacher','Clinton','jury=n lawsuits=n',4,'Warm, made eye contact with our client.','engaged'],
+  ['Terrence Mabry',34,'Warehouse shift lead','Jackson','police=b fam=1 lead=1',4,'Pulled over without cause in 2021.',''],
+  ['Ray Dunaway',61,'Retired deputy sheriff','Byram','le=2 police=t burden=1 jury=g lead=1',1,'22 years with the sheriff\'s office. Said "if he didn\'t do it, he can say so."','cold'],
+  ['Amanda Pruitt',42,'ICU nurse','Ridgeland','victim=1 jury=c lawsuits=n',3,'',''],
+  ['Kevin Lott',29,'Electrician','Pearl','',3,'',''],
+  ['Sharon Odom',51,'Church secretary','Raymond','knows=w',3,'',''],
+  ['Marcus Bell',38,'Claims adjuster','Madison','le=1 ins=1 lawsuits=m',2,'Brother is a state trooper.',''],
+  ['Dorothy Haynes',67,'Retired postal worker','Jackson','victim=2',2,'Robbed at gunpoint in 2009. Says she can be fair.',''],
+  ['Jamal Wells',24,'College student','Jackson','police=b',4,'','engaged'],
+  ['Patricia Greer',45,'Salon owner','Byram','fam=1 lead=1',3,'',''],
+  ['Bill Strickland',55,'Catfish farm manager','Belzoni','jury=g lawsuits=m lead=1',3,'',''],
+  ['Yvonne Carter',49,'Social worker','Jackson','jury=h',4,'',''],
+  ['Derrick Simmons',36,'Auto plant technician','Canton','fam=1',3,'Cousin convicted of burglary.',''],
+  ['Lisa Nguyen',31,'Pharmacist','Flowood','',3,'',''],
+  ['Carl Jefferson',63,'Pastor','Jackson','lead=1',4,'',''],
+  ['Brenda Fails',40,'Bank teller','Clinton','victim=2',2,'Branch was robbed while she worked.',''],
+  ['Thomas Ainsworth',47,'Insurance agent','Brandon','ins=1 lawsuits=m jury=c lead=1',3,'',''],
+  ['Keisha Holloway',27,'Dental hygienist','Jackson','',3,'',''],
+  ['Eddie Pickens',52,'Truck driver','Terry','police=b suit=d',3,'',''],
+  ['Margaret Coleman',70,'Retired accountant','Madison','burden=1 lead=1',3,'',''],
+  ['Rodney Tate',44,'Corrections officer','Pearl','le=2',2,'',''],
+  ['Ashley Brewer',33,'Physical therapist','Ridgeland','lawsuits=n',3,'',''],
+  ['Victor Harmon',58,'Hardware store owner','Brandon','lawsuits=m dmg=1 suit=d lead=1',3,'',''],
+  ['Tasha Moore',39,'Restaurant manager','Jackson','fam=1 lead=1',3,'',''],
+  ['Buddy Lowery',66,'Soybean farmer','Bolton','le=1 jury=g',2,'',''],
+  ['Rachel Stein',35,'Paralegal','Jackson','knows=c',3,'Worked at a firm that shares office space with defense counsel.',''],
+  ['Andre Fields',30,'Software tester','Jackson','police=b',4,'',''],
+  ['Connie Bridges',48,'Poultry plant supervisor','Forest','victim=1 lead=1',3,'',''],
+  ['Luis Ortega',41,'Auto mechanic','Pearl','',3,'',''],
+  ['Frances Pugh',57,'Homemaker','Clinton','police=t',2,'','']
+];
+const mkJuror=(i,r)=>{const a={...DEF};(r[4]||'').split(' ').filter(Boolean).forEach(p=>{const [k,v]=p.split('=');a[k]=v;});return {id:'j'+i+'-'+Math.random().toString(36).slice(2,6),n:i,name:r[0],age:r[1],occ:r[2],area:r[3],a,rating:r[5]||3,notes:r[6]||'',tags:r[7]?r[7].split(' '):[],st:null};};
+function sample(){
+  const jurors=RAW.map((r,i)=>mkJuror(i+1,r));
+  const s={caseName:'State v. J. Turner, armed robbery',court:'Circuit Court, Hinds County',type:'felony',alts:2,side:'B',turn:'B',round:1,jurors,log:[]};
+  const set=(n,st)=>{s.jurors[n-1].st=Object.assign({round:1,alt:false,note:''},st);};
+  set(6,{kind:'c',by:'court',reason:'knows',label:'Knows a witness',note:'Attends church with the investigating officer.'});
+  set(2,{kind:'p',by:'A',reason:'police',label:'Views on police',note:'Pulled over without cause in 2021.'});
+  set(10,{kind:'p',by:'A',reason:'fam',label:'Family member charged or convicted',note:'Son served time.'});
+  s.log=[{r:1,t:'Court excused #6 for cause: knows the investigating officer.'},{r:1,t:'State struck #2 and #10, then tendered a full panel to the Defense.'}];
+  return s;
+}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null;}
+if(!S||!Array.isArray(S.jurors)||!TYPES[S.type])S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const hist=[];
+const T=()=>TYPES[S.type];
+const names=()=>T().crim?{A:'State',B:'Defense'}:{A:'Plaintiff',B:'Defendant'};
+const other=s=>s==='A'?'B':'A';
+const rel=q=>q.c===2||((q.c===1)===T().crim);
+const fmt=s=>s>0?'+'+s:s<0?'−'+Math.abs(s):'0';
+const tone=s=>s>=2?'pos':s<=-2?'neg':'mid';
+const lean=s=>s>=4?'Keep':s>=1?'Lean keep':s<=-4?'Strike candidate':s<=-1?'Lean strike':'Neutral';
+const byId=id=>S.jurors.find(j=>j.id===id);
+const optLabel=(k,v)=>{const q=Q.find(x=>x.k===k);const o=q&&q.o.find(x=>x[0]===v);return o?o[1]:v;};
+
+function analyze(j){
+  const crim=T().crim,a=j.a,f=[],cause=[];
+  const add=(pts,label,key)=>f.push({pts,label,key});
+  if(crim){
+    if(a.le==='2')add(3,'Works in law enforcement','le');else if(a.le==='1')add(2,'Family in law enforcement','le');
+    if(a.victim==='2')add(2,'Victim of a similar crime','victim');else if(a.victim==='1')add(1,'Crime victim','victim');
+    if(a.police==='t'){add(2,'Would believe officers more','police');cause.push('Would give police testimony more weight');}
+    else if(a.police==='b')add(-2,'Bad experience with police','police');
+    if(a.burden==='1'){add(3,'Expects the defendant to testify','burden');cause.push('May not honor the right not to testify');}
+    if(a.fam==='1')add(-2,'Family member charged or convicted','fam');
+    if(a.jury==='g')add(1,'Sat on a jury that convicted','jury');else if(a.jury==='n')add(-1,'Sat on a jury that acquitted','jury');else if(a.jury==='h')add(-1,'Sat on a hung jury','jury');
+  }else{
+    if(a.lawsuits==='m')add(-3,'Thinks there are too many lawsuits','lawsuits');else if(a.lawsuits==='n')add(2,'Sees lawsuits as accountability','lawsuits');
+    if(a.ins==='1')add(-2,'Insurance or claims background','ins');
+    if(a.dmg==='1'){add(-3,'Reluctant to award pain and suffering','dmg');cause.push('May not follow the damages instruction');}
+    if(a.suit==='p')add(1,'Has been a plaintiff','suit');else if(a.suit==='d')add(-2,'Has been sued','suit');
+  }
+  if(a.knows==='w')cause.push('Knows a witness');else if(a.knows==='c')cause.push('Knows counsel or a party');
+  const sign=S.side==='A'?1:-1;
+  const mine=f.map(x=>({label:x.label,key:x.key,pts:x.pts*sign,rawA:x.pts}));
+  if(j.rating!==3)mine.push({label:'Your read in voir dire',pts:(j.rating-3)*2,key:'demeanor'});
+  (j.tags||[]).forEach(t=>{if(TAGS[t]&&TAGS[t].pts)mine.push({label:TAGS[t].label,pts:TAGS[t].pts,key:'demeanor'});});
+  let s=mine.reduce((acc,x)=>acc+x.pts,0);
+  const lead=a.lead==='1'&&a.jury!=='0'||a.lead==='1'&&j.age>=50;
+  if(lead&&s!==0)s=Math.round(s*1.3);
+  s=Math.max(-12,Math.min(12,s));
+  return {s,f:mine,cause,lead,rawF:f};
+}
+function seating(){
+  const t=T(),el=S.jurors.filter(j=>!j.st).sort((x,y)=>x.n-y.n);
+  return {el,box:el.slice(0,t.size),alts:el.slice(t.size,t.size+S.alts),deck:el.slice(t.size+S.alts)};
+}
+function counts(side){
+  const t=T(),used=S.jurors.filter(j=>j.st&&j.st.kind==='p'&&j.st.by===side);
+  const altMax=t.alt(S.alts);
+  return {reg:t.strikes-used.filter(j=>!j.st.alt).length,regMax:t.strikes,alt:altMax-used.filter(j=>j.st.alt).length,altMax};
+}
+function scores(){return new Map(S.jurors.map(j=>[j.id,analyze(j)]));}
+function suggest(sc){
+  const t=T(),{el,box}=seating(),me=S.side;
+  const causeList=box.concat(seating().alts).filter(j=>sc.get(j.id).cause.length);
+  let left=Math.max(0,counts(me).reg);const list=el.slice();const strikes=[];
+  while(left>0){
+    const b=list.slice(0,t.size);if(!b.length)break;
+    const nxt=list[t.size];
+    const worst=b.reduce((m,j)=>sc.get(j.id).s<sc.get(m.id).s?j:m);
+    const ws=sc.get(worst.id).s,ns=nxt?sc.get(nxt.id).s:null;
+    if(ws>=0||(ns!==null&&ns<=ws))break;
+    strikes.push({j:worst,r:nxt||null,gain:ns===null?null:ns-ws});
+    list.splice(list.indexOf(worst),1);left--;
+  }
+  const targets=box.slice().filter(j=>sc.get(j.id).s>=2).sort((x,y)=>sc.get(y.id).s-sc.get(x.id).s).slice(0,3);
+  const ca=counts('A'),cb=counts('B');
+  const reachIdx=t.size+S.alts+Math.max(0,ca.reg)+Math.max(0,cb.reg)+Math.max(0,ca.alt)+Math.max(0,cb.alt)+causeList.length;
+  const reachJ=el[Math.min(reachIdx,el.length)-1];
+  return {causeList,strikes,targets,reachN:reachJ?reachJ.n:null,reachAll:reachIdx>=el.length};
+}
+function comparisons(j){
+  if(!j.st||j.st.kind!=='p'||!REASON_TEST[j.st.reason])return [];
+  const {box,alts}=seating(),k=j.st.reason,v=j.a[k];
+  const exact=['police','lawsuits','suit','jury'].includes(k)&&v&&v!=='0';
+  const test=exact?(a=>a[k]===v):REASON_TEST[k];
+  return box.concat(alts).filter(x=>test(x.a));
+}
+function seatMap(){
+  const {box,alts,deck}=seating(),m=new Map();
+  box.forEach((j,i)=>m.set(j.id,['seat','Seat '+(i+1)]));
+  alts.forEach((j,i)=>m.set(j.id,['alt','Alt '+(i+1)]));
+  deck.slice(0,3).forEach(j=>m.set(j.id,['deck','On deck']));
+  return m;
+}
+let filter='all',openId=null,form=null,tab='panel',resetArm=0,blankArm=0;
+function counter(label,c,cls){
+  let p='';for(let i=0;i<c.regMax;i++)p+=`<span class="pip ${i<c.reg?'on':''}"></span>`;
+  return `<div class="ctr ${cls}"><small>${esc(label)} strikes</small><div class="pips">${p}<b>${c.reg} of ${c.regMax} left</b></div>${c.altMax?`<small>Alternate strikes: ${c.alt} of ${c.altMax}</small>`:''}</div>`;
+}
+function renderHeader(){
+  const nm=names(),me=S.side,op=other(me);
+  $('#caseName').textContent=S.caseName||'Untitled case';
+  $('#caseMeta').textContent=`${S.court} · ${T().label} · You represent the ${nm[me]}`;
+  $('#counters').innerHTML=counter(nm[me]+' (you)',counts(me),'me')+counter(nm[op],counts(op),'op');
+  $('#turn').innerHTML=`<span class="chip">Round ${S.round} · ${nm[S.turn]} is striking</span><button class="btn primary" data-act="tender" id="tenderBtn">Tender panel to ${nm[other(S.turn)]}</button><button class="btn" data-act="accept" id="acceptBtn">Both accept</button>`;
+  $('#undoBtn').disabled=!hist.length;
+}
+function renderPanel(sc){
+  const nm=names(),sm=seatMap(),{box,alts,deck}=seating(),t=T();
+  const F=[['all','All '+S.jurors.length],['box','In the box'],['flags','Cause flags'],['struck','Struck']];
+  $('#filters').innerHTML=F.map(([k,l])=>`<button class="fchip" data-act="filter" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('');
+  const inBox=new Set(box.concat(alts).map(j=>j.id));
+  const list=S.jurors.slice().sort((x,y)=>x.n-y.n).filter(j=>filter==='all'||(filter==='box'&&inBox.has(j.id))||(filter==='flags'&&!j.st&&sc.get(j.id).cause.length)||(filter==='struck'&&j.st));
+  $('#grid').innerHTML=list.length?list.map(j=>{
+    const r=sc.get(j.id),pos=sm.get(j.id);
+    const status=j.st?`<span class="flag x">${j.st.kind==='c'?'Cause':'Struck · '+esc(nm[j.st.by]||'')}</span>`:(r.cause.length?'<span class="flag c">Cause?</span>':'');
+    return `<button class="tile ${tone(r.s)} ${j.st?'struck':''}" data-act="open" data-id="${esc(j.id)}" aria-label="Juror ${j.n}, ${esc(j.name)}, score ${fmt(r.s)}"><span class="t1"><b class="num">#${j.n}</b>${pos&&!j.st?`<span class="seat ${pos[0]==='seat'?'':pos[0]}">${pos[1]}</span>`:''}</span><span class="nm">${esc(j.name)}</span><span class="oc">${esc(j.occ)}</span><span class="t3"><span class="sc">${fmt(r.s)}</span>${status}${r.lead&&!j.st?'<span class="flag l">Leader</span>':''}</span></button>`;
+  }).join(''):'<p class="small">No jurors match this filter.</p>';
+  const cell=(j,label)=>j?`<button class="seatc ${tone(sc.get(j.id).s)}" data-act="open" data-id="${esc(j.id)}" aria-label="${label}: juror ${j.n}"><span>${label}</span><b>#${j.n}</b><i>${fmt(sc.get(j.id).s)}</i></button>`:`<div class="seatc empty"><span>${label}</span><b>–</b></div>`;
+  let seats='';for(let i=0;i<t.size;i++)seats+=cell(box[i],String(i+1));
+  let al='';for(let i=0;i<S.alts;i++)al+=cell(alts[i],'Alt '+(i+1));
+  const p=box.filter(j=>sc.get(j.id).s>=2).length,n=box.filter(j=>sc.get(j.id).s<=-2).length,m=box.length-p-n;
+  const tot=box.length||1;
+  $('#boxCard').innerHTML=`<div class="hrow"><h2>Projected jury</h2><span class="small">${p} favor you · ${n} favor the ${esc(nm[other(S.side)])}</span></div>
+  <div class="box ${t.size===6?'six':''}">${seats}</div>${S.alts?`<div class="altrow">${al}</div>`:''}
+  <div class="sum" aria-hidden="true"><div style="width:${p/tot*100}%;background:var(--blue)"></div><div style="width:${m/tot*100}%;background:var(--line)"></div><div style="width:${n/tot*100}%;background:var(--red)"></div></div>
+  <p class="small">On deck: ${deck.slice(0,4).map(j=>`#${j.n} (${fmt(sc.get(j.id).s)})`).join(', ')||'nobody left'}. Struck seats fill from the next juror in call order.</p>`;
+  const g=suggest(sc),me=S.side,c=counts(me);
+  const item=(j,k,d,v,vt)=>`<li><button data-act="open" data-id="${esc(j.id)}"><span class="k">#${j.n}</span><span>${esc(j.name)}</span><span class="v ${vt||''}">${v}</span><span class="d">${d}</span></button></li>`;
+  let h=`<div class="hrow"><h2>Strike plan</h2><span class="small">${c.reg} strikes left</span></div>`;
+  if(g.causeList.length)h+=`<div class="sec"><p class="eyebrow">1. Move for cause first (costs no strike)</p><ul class="plan">${g.causeList.map(j=>item(j,'',esc(sc.get(j.id).cause[0]),fmt(sc.get(j.id).s),tone(sc.get(j.id).s))).join('')}</ul></div>`;
+  h+=`<div class="sec"><p class="eyebrow">${g.causeList.length?'2. ':''}Then strike, in this order</p>`;
+  h+=g.strikes.length?`<ul class="plan">${g.strikes.map(x=>item(x.j,'',x.r?`Brings in #${x.r.n} ${esc(x.r.name)} (${fmt(sc.get(x.r.id).s)})`:'Nobody left to replace',x.gain===null?fmt(sc.get(x.j.id).s):'Net '+fmt(x.gain),x.gain>0?'pos':'')).join('')}</ul>`:`<p class="small">${c.reg>0?'No strike improves the box right now. The next jurors in line are no better for you.':'You have used all your strikes.'}</p>`;
+  h+=`</div>`;
+  if(g.targets.length)h+=`<div class="sec"><p class="eyebrow">Expect the ${esc(nm[other(me)])} to target</p><ul class="plan">${g.targets.map(j=>item(j,'',esc((sc.get(j.id).f.slice().sort((x,y)=>y.pts-x.pts)[0]||{label:'Your read'}).label),fmt(sc.get(j.id).s),'pos')).join('')}</ul></div>`;
+  h+=`<p class="small">${g.reachAll?'Every remaining juror could still be reached.':`Reach: even if every strike and cause flag is used, jurors after #${g.reachN} are unlikely to be seated.`} Scores weigh questionnaire answers and your notes only; race, sex and other protected traits are never used.</p>`;
+  $('#planCard').innerHTML=h;
+}
+function reasonsFor(){return Q.filter(q=>rel(q)&&q.k!=='lead').map(q=>[q.k,q.label]).concat([['demeanor','Demeanor or body language'],['other','Other (explain in note)']]);}
+function renderDrawer(sc){
+  const d=$('#drawer');
+  const j=openId&&byId(openId);
+  if(!j){d.classList.remove('open');$('#scrim').classList.remove('open');d.innerHTML='';return;}
+  const keep=d.scrollTop;
+  const r=sc.get(j.id),nm=names(),pos=seatMap().get(j.id);
+  const statusLine=j.st?(j.st.kind==='c'?`Excused for cause: ${esc(j.st.label)}`:`Struck by the ${esc(nm[j.st.by])}${j.st.alt?' (alternate strike)':''}: ${esc(j.st.label)}`):(pos?pos[1]:'Not yet reached');
+  const rows=r.f.length?r.f.slice().sort((x,y)=>Math.abs(y.pts)-Math.abs(x.pts)).map(x=>`<li><span>${esc(x.label)}</span><b class="${x.pts>0?'p':x.pts<0?'n':''}">${fmt(x.pts)}</b></li>`).join(''):'<li><span>No answers that lean either way yet</span><b>0</b></li>';
+  const qsel=q=>`<label for="q-${q.k}">${esc(q.label)}</label><select id="q-${q.k}" data-q="${q.k}">${q.o.map(o=>`<option value="${o[0]}" ${j.a[q.k]===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const relQ=Q.filter(rel),othQ=Q.filter(q=>!rel(q));
+  let acts='';
+  if(j.st){acts=`<div class="alert"><strong>${statusLine}</strong>${j.st.note?esc(j.st.note):''}</div><div class="acts"><button class="btn" data-act="unstrike" id="unstrikeBtn">Undo this strike</button></div>`;}
+  else if(form){
+    const isCause=form.kind==='c';
+    const opts=isCause?r.cause.map(c=>[c,c]).concat([['other','Other ground (explain in note)']]):reasonsFor();
+    let def=isCause?(opts[0]||[''])[0]:'';
+    if(!isCause){const raw=r.rawF.slice().sort((x,y)=>form.by==='A'?x.pts-y.pts:y.pts-x.pts)[0];def=raw&&((form.by==='A'&&raw.pts<0)||(form.by==='B'&&raw.pts>0))?raw.key:'demeanor';}
+    acts=`<div class="form"><p><b>${isCause?'Challenge for cause granted by the court':'Peremptory strike by the '+esc(nm[form.by])}</b></p><p class="small">${isCause?'Record the ground the court accepted.':'Record a neutral, case-related reason now. If a Batson objection comes, this is your record.'}</p>
+    <label class="f" for="sReason">${isCause?'Ground':'Reason'}</label><select id="sReason">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===def?'selected':''}>${esc(o[1])}</option>`).join('')}</select>
+    <label class="f" for="sNote">Note for the record</label><input type="text" id="sNote" placeholder="What the juror said or did">
+    <div class="acts"><button class="btn ${isCause?'primary':'red'}" data-act="confirm" id="confirmBtn">Confirm</button><button class="btn" data-act="cancel">Cancel</button></div></div>`;
+  }else{
+    acts=`<div class="acts"><button class="btn" data-act="cause" id="causeBtn">Cause granted</button><button class="btn ${S.side==='A'?'red':''}" data-act="strike" data-by="A" id="strikeA">Strike for ${esc(nm.A)}</button><button class="btn ${S.side==='B'?'red':''}" data-act="strike" data-by="B" id="strikeB">Strike for ${esc(nm.B)}</button></div>`;
+  }
+  const mpos=(r.s+12)/24*100;
+  d.innerHTML=`<div class="dhead"><div><p>Juror #${j.n} · ${esc(statusLine)}</p><h2 id="dTitle">${esc(j.name)}</h2><p>${esc(j.occ)}${j.age?' · '+esc(j.age):''}${j.area?' · '+esc(j.area):''}</p></div><button class="btn" data-act="close" id="dClose" aria-label="Close">Close</button></div>
+  <div class="big"><b class="${tone(r.s)} sc">${fmt(r.s)}</b><span>${lean(r.s)}</span>${r.lead?'<span class="flag l">Likely leader</span>':''}</div>
+  <div class="meter"><i style="left:${mpos}%"></i></div><div class="mlab"><span>Favors the ${esc(nm[other(S.side)])}</span><span>Favors you</span></div>
+  ${r.cause.length&&!j.st?`<div class="alert"><strong>Possible challenge for cause</strong>${r.cause.map(esc).join('. ')}. Try this before spending a peremptory.</div>`:''}
+  <h3 class="sec" style="margin-top:18px">Why this score</h3><ul class="why">${rows}</ul>${r.lead&&r.s!==0?'<p class="small">Weighted up 30% because this juror is likely to lead deliberations.</p>':''}
+  <h3 style="margin-top:18px">Your read</h3><div class="seg" role="group" aria-label="Your read">${[1,2,3,4,5].map(v=>`<button data-act="rate" data-v="${v}" aria-pressed="${j.rating===v}" id="rate${v}">${v}</button>`).join('')}</div><div class="seglab"><span>Bad for us</span><span>Good for us</span></div>
+  <div class="tags" style="margin-top:10px">${Object.entries(TAGS).map(([k,t])=>`<button class="fchip" data-act="tag" data-t="${k}" aria-pressed="${j.tags.includes(k)}" id="tag-${k}">${t.label}</button>`).join('')}</div>
+  <label class="f" for="notes">Notes</label><textarea id="notes" placeholder="What did they say in voir dire?">${esc(j.notes)}</textarea>
+  <h3 style="margin-top:18px">Strike or excuse</h3>${acts}
+  <h3 style="margin-top:22px">Answers</h3><p class="small" style="margin-bottom:8px">Update these as the juror answers. The score changes live.</p><div class="qa">${relQ.map(qsel).join('')}</div>
+  ${othQ.length?`<details><summary>${T().crim?'Civil-case':'Criminal-case'} questions</summary><div class="qa">${othQ.map(qsel).join('')}</div></details>`:''}
+  <details><summary>Edit juror details</summary><label class="f" for="jName">Name</label><input type="text" id="jName" value="${esc(j.name)}"><label class="f" for="jOcc">Occupation</label><input type="text" id="jOcc" value="${esc(j.occ)}"><div class="qa" style="margin-top:4px"><div><label class="f" for="jAge">Age</label><input type="number" id="jAge" value="${esc(j.age)}"></div><div><label class="f" for="jArea">Town</label><input type="text" id="jArea" value="${esc(j.area)}"></div></div></details>`;
+  d.classList.add('open');$('#scrim').classList.add('open');d.scrollTop=keep;
+}
+function renderRecord(sc){
+  const nm=names();
+  const struck=S.jurors.filter(j=>j.st).sort((x,y)=>(x.st.round-y.st.round)||(x.n-y.n));
+  const per=struck.filter(j=>j.st.kind==='p');
+  const flagged=per.map(j=>({j,c:comparisons(j)})).filter(x=>x.c.length);
+  const oppFlags=flagged.filter(x=>x.j.st.by!==S.side).length,myFlags=flagged.filter(x=>x.j.st.by===S.side).length;
+  const title=oppFlags?`${oppFlags} ${nm[other(S.side)]} strike${oppFlags>1?'s':''} left a seated juror with a similar answer`:myFlags?`Check ${myFlags} of your strike${myFlags>1?'s':''} for consistency`:'No inconsistent strikes found so far';
+  const rows=struck.map(j=>{
+    const c=comparisons(j);let chk='';
+    if(j.st.kind==='c')chk='';else if(c.length)chk=`Seated ${c.map(x=>'#'+x.n).join(', ')} gave a similar answer`;else if(j.st.reason==='demeanor')chk='Demeanor reasons get close scrutiny. Note what you saw.';else chk='Consistent';
+    return `<tr><td data-l="Juror" class="jc"><button class="fchip" data-act="open" data-id="${esc(j.id)}">#${j.n} ${esc(j.name)}</button></td><td data-l="Removed by">${j.st.kind==='c'?'Court (cause)':esc(nm[j.st.by])+(j.st.alt?' (alt)':'')}</td><td data-l="Reason">${esc(j.st.label)}${j.st.note?`<br><span class="small">${esc(j.st.note)}</span>`:''}</td><td data-l="Round">${j.st.round}</td><td data-l="Check" class="${c.length||j.st.reason==='demeanor'?'warn':'ok'}">${chk}</td></tr>`;
+  }).join('');
+  const ca=counts('A'),cb=counts('B');
+  $('#recMain').innerHTML=`<h2 style="font-size:clamp(24px,3vw,34px);line-height:1.1">${esc(title)}</h2>
+  <p class="small" style="font-size:15px;max-width:68ch">Courts compare struck jurors with jurors the same side accepted. In <i>Flowers v. Mississippi</i> (2019), similar answers from seated jurors helped show the State's stated reasons were pretext. This check flags those pairs for both sides.</p>
+  <div class="figs"><div class="fig1"><b>${ca.regMax-ca.reg}</b><span>${esc(nm.A)} peremptories used</span></div><div class="fig1"><b>${cb.regMax-cb.reg}</b><span>${esc(nm.B)} peremptories used</span></div><div class="fig1"><b>${struck.filter(j=>j.st.kind==='c').length}</b><span>Excused for cause</span></div><div class="fig1"><b>${flagged.length}</b><span>Comparison flags</span></div></div>
+  ${struck.length?`<div class="tablewrap"><table class="stack"><thead><tr><th>Juror</th><th>Removed by</th><th>Reason</th><th>Round</th><th>Check</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>No strikes yet. Open a juror from the panel to record one.</p>'}
+  <div class="acts" style="max-width:420px"><button class="btn primary" data-act="copy" id="copyBtn">Copy strike record</button></div>`;
+  $('#recSide').innerHTML=`<h3>Selection log</h3><ul class="log">${S.log.length?S.log.slice().reverse().map(l=>`<li><span>Round ${l.r}</span>${esc(l.t)}</li>`).join(''):'<li>Nothing logged yet.</li>'}</ul><p class="small" style="margin-top:12px">${T().crim?'MRCrP 18.4 requires Batson issues to be raised each time a panel is tendered.':'Batson applies to civil strikes too. Raise objections before the panel is accepted.'}</p>`;
+}
+function renderSetup(){
+  const t=T(),nm=names();
+  const altOpts=[];for(let i=0;i<=t.maxAlt;i++)altOpts.push(i);
+  $('#setupForm').innerHTML=`<h2>Case setup</h2>
+  <label class="f" for="fCase">Case name</label><input type="text" id="fCase" value="${esc(S.caseName)}">
+  <label class="f" for="fCourt">Court</label><input type="text" id="fCourt" value="${esc(S.court)}">
+  <label class="f" for="fType">Case type</label><select id="fType">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${S.type===k?'selected':''}>${esc(v.label)}</option>`).join('')}</select>
+  <label class="f" for="fAlts">Alternate jurors</label><select id="fAlts">${altOpts.map(i=>`<option value="${i}" ${S.alts===i?'selected':''}>${i}</option>`).join('')}</select>
+  <p class="f" style="font-size:14px;font-weight:600;margin:12px 0 4px">You represent</p><div class="radios"><label><input type="radio" name="side" value="A" ${S.side==='A'?'checked':''}> ${esc(nm.A)}</label><label><input type="radio" name="side" value="B" ${S.side==='B'?'checked':''}> ${esc(nm.B)}</label></div>
+  <h3 style="margin-top:26px">Start fresh</h3>
+  <div class="qa"><div><label class="f" for="fCount">Jurors in the venire</label><input type="number" id="fCount" min="6" max="120" value="${S.jurors.length}"></div><div style="align-self:end"><button class="btn" data-act="blank" id="blankBtn" style="width:100%">${blankArm?'Tap again to clear':'Start a blank panel'}</button></div></div>
+  <div class="acts"><button class="btn" data-act="add" id="addBtn">Add a juror</button><button class="btn" data-act="reset" id="resetBtn">${resetArm?'Tap again to reload':'Reload the sample case'}</button></div>
+  <p class="note">Everything stays in this browser. Nothing is sent anywhere. This is a prototype and not legal advice; confirm strike counts and procedure with the court.</p>`;
+  $('#setupRules').innerHTML=`<h3>Rules applied to this case</h3><dl class="rules">
+  <dt>Peremptory strikes</dt><dd>${t.strikes} per side for the ${t.size} regular jurors${t.alt(S.alts)?`, plus ${t.alt(S.alts)} per side usable only on alternates`:''}. Source: ${esc(t.cite)}.</dd>
+  <dt>Challenges for cause</dt><dd>Unlimited. The court excuses anyone who cannot be fair and impartial. Use cause before spending a peremptory.</dd>
+  <dt>How the panel is built</dt><dd>${t.crim?'The State strikes first and tenders a full panel to the defense. The defense strikes, the State fills the empty seats from the next jurors in call order, and the process repeats until both sides accept (MRCrP 18.4).':'The plaintiff typically strikes first and tenders a full panel to the defendant, who strikes and tenders back, until both sides accept. Practice varies by court.'}</dd>
+  <dt>Batson</dt><dd>Strikes based on race or sex are unconstitutional. Record a neutral reason for every strike you make, and watch the other side's pattern.</dd>
+  <dt>How scores work</dt><dd>Each answer adds or subtracts points for one side, your 1–5 read adds up to ±4, and likely leaders are weighted up. Positive means good for you. It is a transparent rules engine standing in for AI in this prototype.</dd></dl>`;
+}
+function render(){
+  const ae=document.activeElement&&document.activeElement.id;
+  const sc=scores();
+  renderHeader();
+  ['panel','record','setup'].forEach(v=>{$('#v-'+v).hidden=v!==tab;$('#tab-'+v).setAttribute('aria-selected',String(v===tab));});
+  renderPanel(sc);renderRecord(sc);renderSetup();renderDrawer(sc);
+  if(ae){const el=document.getElementById(ae);if(el&&el!==document.activeElement)el.focus({preventScroll:true});}
+}
+function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fn();save();render();}
+let tt=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),4800);}
+function closeDrawer(){openId=null;form=null;render();}
+function go(v){tab=v;try{history.replaceState(null,'','#'+v);}catch(e){location.hash=v;}render();window.scrollTo({top:0});}
+function recordText(){
+  const nm=names();
+  const lines=[`${S.caseName} | ${S.court} | ${T().label}`,''];
+  S.jurors.filter(j=>j.st).sort((x,y)=>(x.st.round-y.st.round)||(x.n-y.n)).forEach(j=>{
+    const c=comparisons(j);
+    lines.push(`Round ${j.st.round} | #${j.n} ${j.name} | ${j.st.kind==='c'?'Cause (court)':'Peremptory, '+nm[j.st.by]} | ${j.st.label}${j.st.note?' | '+j.st.note:''}${c.length?' | Seated with similar answer: '+c.map(x=>'#'+x.n).join(', '):''}`);
+  });
+  lines.push('','Log:');S.log.forEach(l=>lines.push(`Round ${l.r}: ${l.t}`));
+  return lines.join('\n');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,nm=names();
+  const j=openId&&byId(openId);
+  if(act==='open'){openId=b.dataset.id;form=null;render();setTimeout(()=>{const c=$('#dClose');if(c)c.focus({preventScroll:true});},50);}
+  else if(act==='close')closeDrawer();
+  else if(act==='tab')go(b.dataset.tab);
+  else if(act==='filter'){filter=b.dataset.f;render();}
+  else if(act==='rate'&&j)commit(()=>{j.rating=+b.dataset.v;});
+  else if(act==='tag'&&j)commit(()=>{const k=b.dataset.t;j.tags=j.tags.includes(k)?j.tags.filter(x=>x!==k):j.tags.concat(k);});
+  else if(act==='cause'){form={kind:'c',by:'court'};render();}
+  else if(act==='strike'){const by=b.dataset.by,c=counts(by),isAlt=seating().alts.some(x=>x.id===openId);
+    if(isAlt?c.alt<=0:c.reg<=0){toast(`The ${nm[by]} has no ${isAlt?'alternate ':''}strikes left.`);return;}
+    form={kind:'p',by};render();}
+  else if(act==='cancel'){form=null;render();}
+  else if(act==='confirm'&&j&&form){
+    const sel=$('#sReason'),note=$('#sNote').value.trim();
+    const isAlt=seating().alts.some(x=>x.id===j.id);
+    const label=sel.options[sel.selectedIndex].text;
+    const f=form;
+    commit(()=>{j.st={kind:f.kind,by:f.by,reason:sel.value,label,note,round:S.round,alt:f.kind==='p'&&isAlt};
+      S.log.push({r:S.round,t:f.kind==='c'?`Court excused #${j.n} for cause: ${label}.`:`${nm[f.by]} struck #${j.n} ${j.name}${isAlt?' (alternate)':''}: ${label}.`});});
+    form=null;render();
+    const c=comparisons(j);
+    if(c.length)toast(`Heads up: seated juror${c.length>1?'s':''} ${c.map(x=>'#'+x.n).join(', ')} gave a similar answer. See the Batson record.`);
+  }
+  else if(act==='unstrike'&&j)commit(()=>{S.log.push({r:S.round,t:`Strike of #${j.n} withdrawn.`});j.st=null;});
+  else if(act==='tender'){
+    const from=S.turn,to=other(from);
+    commit(()=>{const mine=S.jurors.filter(x=>x.st&&x.st.kind==='p'&&x.st.by===from&&x.st.round===S.round).map(x=>'#'+x.n);
+      S.log.push({r:S.round,t:`${nm[from]} ${mine.length?'struck '+mine.join(', ')+', then ':''}tendered a full panel to the ${nm[to]}.`});
+      if(from==='B')S.round++;S.turn=to;});
+    toast(T().crim?`Raise any Batson objection now. MRCrP 18.4 requires it each time a panel is tendered.`:`Raise any Batson objection to these strikes now, before the panel is accepted.`);
+  }
+  else if(act==='accept'){const {box,alts}=seating();commit(()=>{S.log.push({r:S.round,t:`Both sides accepted. Jury: ${box.map(x=>'#'+x.n).join(', ')}${alts.length?'. Alternates: '+alts.map(x=>'#'+x.n).join(', '):''}.`});});toast('Panel accepted and logged in the Batson record.');}
+  else if(act==='undo'){if(!hist.length)return;S=JSON.parse(hist.pop());save();render();toast('Undone.');}
+  else if(act==='copy'){const txt=recordText();try{navigator.clipboard.writeText(txt).then(()=>toast('Strike record copied.'),()=>toast('Copy was blocked by the browser.'));}catch(err){toast('Copy was blocked by the browser.');}}
+  else if(act==='reset'){if(!resetArm){resetArm=1;render();setTimeout(()=>{resetArm=0;render();},4000);return;}resetArm=0;commit(()=>{S=sample();});toast('Sample case reloaded.');}
+  else if(act==='blank'){if(!blankArm){blankArm=1;render();setTimeout(()=>{blankArm=0;render();},4000);return;}blankArm=0;
+    const n=Math.max(6,Math.min(120,parseInt($('#fCount').value,10)||36));
+    commit(()=>{S.jurors=Array.from({length:n},(_,i)=>mkJuror(i+1,['Juror '+(i+1),'','','','',3,'','']));S.round=1;S.turn='A';S.log=[];S.caseName='New case';});
+    go('panel');toast(`Blank panel of ${n} jurors ready. Tap a juror to enter details.`);}
+  else if(act==='add'){commit(()=>{const n=Math.max(0,...S.jurors.map(x=>x.n))+1;S.jurors.push(mkJuror(n,['Juror '+n,'','','','',3,'','']));});toast('Juror added at the end of the venire.');}
+});
+document.addEventListener('change',e=>{
+  const el=e.target,j=openId&&byId(openId);
+  if(el.dataset.q&&j)commit(()=>{j.a[el.dataset.q]=el.value;});
+  else if(el.id==='notes'&&j)commit(()=>{j.notes=el.value;});
+  else if(['jName','jOcc','jArea','jAge'].includes(el.id)&&j)commit(()=>{const k={jName:'name',jOcc:'occ',jArea:'area',jAge:'age'}[el.id];j[k]=k==='age'?(parseInt(el.value,10)||''):el.value.slice(0,80);});
+  else if(el.id==='fCase')commit(()=>{S.caseName=el.value.slice(0,120);});
+  else if(el.id==='fCourt')commit(()=>{S.court=el.value.slice(0,120);});
+  else if(el.id==='fType')commit(()=>{const wasCrim=T().crim;S.type=el.value;S.alts=Math.min(S.alts,T().maxAlt);if(wasCrim!==T().crim){S.caseName=T().crim?'State v. J. Turner, armed robbery':'Hayes v. Delta Freight Co., trucking collision';}});
+  else if(el.id==='fAlts')commit(()=>{S.alts=+el.value;});
+  else if(el.name==='side')commit(()=>{S.side=el.value;});
+});
+document.addEventListener('input',e=>{const j=openId&&byId(openId);if(e.target.id==='notes'&&j){j.notes=e.target.value;save();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeDrawer();});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['panel','record','setup'].includes(h)&&h!==tab){tab=h;render();}});
+const h0=location.hash.slice(1);if(['panel','record','setup'].includes(h0))tab=h0;
+render();
+}
+</script>
+</body>
+</html>
